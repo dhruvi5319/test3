@@ -14,6 +14,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **GEN-03**: User can select which character types to include: uppercase letters, lowercase letters, numbers, symbols
 - [ ] **GEN-04**: At least one character type must always remain active (last-active guard)
 - [ ] **GEN-05**: User can regenerate a new password without changing current settings
+- [ ] **GEN-06**: User can toggle exclusion of ambiguous characters (0, O, l, I, 1) from the character pool
 
 ### Clipboard
 
@@ -41,7 +42,6 @@ Deferred to future release. Tracked but not in current roadmap.
 
 - **ADV-01**: User can save favorite password configurations as presets
 - **ADV-02**: User can generate multiple passwords at once (batch mode)
-- **ADV-03**: User can exclude ambiguous characters (e.g. 0/O, 1/l/I)
 - **ADV-04**: User can set a custom character set
 
 ### History
@@ -70,6 +70,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GEN-03 | Phase 2 | Pending |
 | GEN-04 | Phase 2 | Pending |
 | GEN-05 | Phase 2 | Pending |
+| GEN-06 | Phase 2 | Pending |
 | CLIP-01 | Phase 3 | Pending |
 | CLIP-02 | Phase 3 | Pending |
 | CLIP-03 | Phase 3 | Pending |
@@ -81,10 +82,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | UI-04 | Phase 4 | Pending |
 
 **Coverage:**
-- v1 requirements: 14 total
-- Mapped to phases: 14 ✓
+- v1 requirements: 15 total
+- Mapped to phases: 15 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-27*
-*Last updated: 2026-04-27 after initial definition*
+*Last updated: 2026-04-27 — GEN-06 (exclude ambiguous characters toggle) promoted from v2 ADV-03 to v1*

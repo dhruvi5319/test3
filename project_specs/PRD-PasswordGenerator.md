@@ -1,7 +1,7 @@
 # PRD — Password Generator App
 
 **Document ID:** PRD-PasswordGenerator  
-**Version:** 1.0  
+**Version:** 1.1  
 **Date:** 2026-04-27  
 **Status:** Draft
 
@@ -147,6 +147,24 @@ There is clear demand for a zero-friction, client-side-only tool that gives user
 
 ---
 
+### F7: Exclude Ambiguous Characters Toggle
+**Description:** An optional toggle that, when enabled, removes visually ambiguous characters from the active character pool before password generation. This prevents user confusion when reading or transcribing a generated password — for example, distinguishing the digit `0` from the letter `O`, or `1` from `l` and `I`.
+
+**Capabilities:**
+- Single checkbox/toggle labelled "Exclude ambiguous characters" (or similar)
+- Off by default (ambiguous characters included unless the user opts out)
+- When enabled, removes the following characters from whichever active sets contain them:
+  - From Numbers: `0`, `1`
+  - From Uppercase: `O`, `I`
+  - From Lowercase: `l`
+- Exclusion is applied transparently — it modifies the character pool passed to the generation engine without altering the character type toggle states
+- Instantly triggers password regeneration when toggled
+- When excluding ambiguous characters would fully empty a character set, that set is excluded from the pool for this generation (but its toggle remains visually active); the last-active guard (F2/GEN-04) still applies across all remaining non-empty sets
+
+**Priority:** P1 (High — directly addresses documented risk; high usability value for non-technical users)
+
+---
+
 ## 6. Non-Functional Requirements
 
 | # | Requirement | Target |
@@ -183,7 +201,7 @@ The following measurable outcomes define a successful v1 release:
 | `crypto.getRandomValues` unavailable in target browser | Low | High | Detect on load; display warning and disable generation if unavailable |
 | Clipboard API blocked (non-HTTPS or denied permission) | Medium | Medium | Implement `execCommand('copy')` fallback; show manual copy instruction if both fail |
 | User deselects all character types (empty character pool) | Medium | High | Disable or prevent deselecting the last active character type option |
-| Generated password contains ambiguous characters causing user confusion | Low | Low | Optional future enhancement: "exclude ambiguous characters" toggle (out of scope v1) |
+| Generated password contains ambiguous characters causing user confusion | Low | Low | Addressed by F7: "Exclude ambiguous characters" toggle — off by default, opt-in |
 | Overly complex UI reduces the "zero friction" goal | Medium | Medium | Keep UI to a single screen; limit controls to the defined feature set; no feature creep in v1 |
 
 ---
@@ -199,13 +217,14 @@ The following measurable outcomes define a successful v1 release:
 | F4 | Regenerate Password | P0 | ✅ Yes | Preserves current settings |
 | F5 | Password Strength Indicator | P1 | ❌ No | Color-coded label + bar |
 | F6 | Responsive & Accessible UI | P1 | ❌ No | Required for public release quality |
+| F7 | Exclude Ambiguous Characters Toggle | P1 | ❌ No | Removes 0/O/l/I/1 from pool; off by default |
 
 ### Priority Summary
 
 | Priority | Count | Description |
 |---|---|---|
 | P0 — Critical | 5 | Must ship in MVP; app is non-functional without these |
-| P1 — High | 2 | Ship in v1 alongside MVP; high user value |
+| P1 — High | 3 | Ship in v1 alongside MVP; high user value |
 | P2 — Medium | 0 | — |
 | P3 — Low | 0 | — |
 
@@ -220,7 +239,7 @@ The following are explicitly excluded from this version to preserve simplicity a
 - **Browser extension** — Desktop web only; extension packaging is a future consideration
 - **Backend / API** — Client-side only; no server, no database, no network calls
 - **Passphrase generation** — Word-based passwords are a potential v2 enhancement
-- **"Exclude ambiguous characters" option** — Nice-to-have, deferred to avoid scope creep
+- **Fully custom character set** — User-defined character input is a v2+ enhancement; F7 covers the common ambiguous-character case
 
 ---
 

@@ -1,10 +1,10 @@
 # FRD — Password Generator App
 
 **Document ID:** FRD-PasswordGenerator  
-**Version:** 1.0  
+**Version:** 1.1  
 **Date:** 2026-04-27  
 **Status:** Draft  
-**Based on:** PRD-PasswordGenerator v1.0
+**Based on:** PRD-PasswordGenerator v1.1
 
 ---
 
@@ -17,10 +17,11 @@
 5. [Regenerate Password (F4)](#5-regenerate-password-f4)
 6. [Password Strength Indicator (F5)](#6-password-strength-indicator-f5)
 7. [Responsive & Accessible UI (F6)](#7-responsive--accessible-ui-f6)
-8. [Client-Side Architecture](#8-client-side-architecture)
-9. [State Model](#9-state-model)
-10. [Error & Edge Case Handling](#10-error--edge-case-handling)
-11. [Browser Compatibility](#11-browser-compatibility)
+8. [Exclude Ambiguous Characters Toggle (F7)](#8-exclude-ambiguous-characters-toggle-f7)
+9. [Client-Side Architecture](#9-client-side-architecture)
+10. [State Model](#10-state-model)
+11. [Error & Edge Case Handling](#11-error--edge-case-handling)
+12. [Browser Compatibility](#12-browser-compatibility)
 
 ---
 
@@ -434,6 +435,7 @@ The strength score is derived from a combination of `length` and `activeTypeCoun
 | Lowercase toggle | `aria-label` | `"Include lowercase letters"` |
 | Numbers toggle | `aria-label` | `"Include numbers"` |
 | Symbols toggle | `aria-label` | `"Include symbols"` |
+| Exclude ambiguous toggle | `aria-label` | `"Exclude ambiguous characters: 0, O, l, I, 1"` |
 | Copy button | `aria-label` | `"Copy password to clipboard"` |
 | Regenerate button | `aria-label` | `"Generate new password"` |
 | Strength bar | `role="progressbar"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-label` | `aria-label="Password strength"`, `aria-valuenow="75"` |
@@ -476,7 +478,97 @@ The strength score is derived from a combination of `length` and `activeTypeCoun
 
 ---
 
-## 8. Client-Side Architecture
+## 8. Exclude Ambiguous Characters Toggle (F7)
+
+**Description:** This feature adds an opt-in toggle that removes visually ambiguous characters from the active character pool before password generation. The goal is to eliminate characters that look alike in many fonts (e.g., digit `0` vs. letter `O`, digit `1` vs. lowercase `l` vs. uppercase `I`), reducing transcription errors when a user reads and manually types a generated password. The toggle is off by default, preserving the full character set for users who do not need this safeguard.
+
+**Requirement:** GEN-06
+
+**Terminology:**
+- **Ambiguous characters:** The five characters `0`, `O`, `l`, `I`, `1` — characters that are visually similar or identical in common monospace and proportional fonts and whose confusion can cause authentication failures
+- **Ambiguous filter:** The logic that strips ambiguous characters from the composed character pool before passing it to the generation engine (F0)
+- **Effective pool:** The character pool after the ambiguous filter has been applied (if active); this is what F0 receives
+- **Toggle state:** `true` (filter active — ambiguous characters excluded) or `false` (filter inactive — full pool used, default)
+
+**Ambiguous Character Reference:**
+
+| Character | Set it belongs to | Confused with |
+|---|---|---|
+| `0` (zero) | Numbers | `O` (uppercase O) |
+| `O` (uppercase O) | Uppercase | `0` (zero) |
+| `l` (lowercase L) | Lowercase | `1` (one), `I` (uppercase I) |
+| `I` (uppercase I) | Uppercase | `l` (lowercase L), `1` (one) |
+| `1` (one) | Numbers | `l` (lowercase L), `I` (uppercase I) |
+
+**Sub-features:**
+- A single checkbox/toggle control labelled "Exclude ambiguous characters (0, O, l, I, 1)" (or equivalent)
+- Off by default; user must explicitly opt in
+- When active: strips the five ambiguous characters from the composed pool before each generation
+- When toggled: immediately recomposes the pool and triggers password regeneration (F0)
+- Does not alter the state of the character type toggles (F2); only affects the effective pool
+- Interaction with last-active guard (GEN-04): if after filtering the effective pool becomes empty across all active sets, treat this as the same empty-pool guard scenario and surface the error from F0 (though this is practically impossible with the defined five characters)
+
+**Process:**
+1. On page load, the toggle is initialised to **off** (unchecked) — ambiguous characters are included
+2. When the user enables the toggle:
+   a. Set `excludeAmbiguous = true` in app state
+   b. Recompose the effective character pool:
+      - Build the base pool from all active character type sets (as in F0 step 3)
+      - Strip any occurrence of `0`, `O`, `l`, `I`, `1` from the pool string
+   c. Validate the effective pool is non-empty (guard — see Error States)
+   d. Trigger password regeneration (F0) using the filtered pool
+   e. Update the strength indicator (F5) with the new password
+3. When the user disables the toggle:
+   a. Set `excludeAmbiguous = false` in app state
+   b. Recompose the pool without the ambiguous filter (full sets for all active types)
+   c. Trigger password regeneration (F0)
+4. Any subsequent generation event (length change, character type toggle, regenerate button) must respect the current `excludeAmbiguous` state — the filter is always applied (or not) based on the live toggle state
+5. The ambiguous filter is applied **after** the pool is composed from active character types and **before** it is passed to `crypto.getRandomValues`-based selection in F0
+
+**Inputs:**
+- User toggle interaction (checkbox check/uncheck)
+- `excludeAmbiguous` (boolean): Current state read from app state during every generation event
+- Composed base pool (string): Output of the character-type selection stage in F0
+
+**Outputs:**
+- `excludeAmbiguous` state updated in app state
+- Effective character pool (filtered string) passed to F0
+- A newly generated password using the filtered pool
+- Updated strength indicator reflecting the new password
+
+**Validation:**
+- The toggle state is strictly boolean; no intermediate state
+- Toggling does not affect `useUppercase`, `useLowercase`, `useNumbers`, `useSymbols` — those remain independent
+- The effective pool after filtering must not be empty; if it somehow is, the same guard behaviour as F0's empty-pool error applies
+- After filtering, the pool must still satisfy the last-active guard from GEN-04 — at least one active character type must have a non-empty contribution to the effective pool
+
+**Character Type Impact (when toggle is ON):**
+
+| Character Type | Characters Removed | Remaining Count |
+|---|---|---|
+| Uppercase (26 chars) | `O`, `I` (2 chars) | 24 chars |
+| Lowercase (26 chars) | `l` (1 char) | 25 chars |
+| Numbers (10 chars) | `0`, `1` (2 chars) | 8 chars |
+| Symbols (26 chars) | None | 26 chars (unchanged) |
+
+**UI Specification:**
+- Render as a checkbox with an associated `<label>` element
+- Label text: `"Exclude ambiguous characters (0, O, l, I, 1)"`
+- ARIA: `aria-label="Exclude ambiguous characters: 0, O, l, I, 1"` on the checkbox
+- Positioned in the character type controls section, below the four character type toggles
+- Default state: unchecked
+- When checked, apply a subtle visual distinction (e.g., muted text on the removed characters) — optional enhancement
+
+**Error States:**
+
+| Scenario | Trigger | User-Visible Behavior |
+|---|---|---|
+| Effective pool empty after filtering | Ambiguous filter + active sets leave no characters (not possible with current character sets, but guarded) | Inline error: *"No characters remain after excluding ambiguous characters. Please enable more character types."* Toggle reverts to unchecked; previous password remains displayed |
+| Toggle interacted while Crypto API unavailable | `cryptoAvailable` is `false` (F0 blocked) | Toggle is disabled alongside Generate/Regenerate buttons; no interaction possible |
+
+---
+
+## 9. Client-Side Architecture
 
 This app is entirely client-side with no backend, no API, no database, and no network requests after initial page load. All logic is implemented in the browser.
 
@@ -487,7 +579,7 @@ This app is entirely client-side with no backend, no API, no database, and no ne
 - `clipboard.js` — `copyToClipboard(text)` — handles Clipboard API and fallback; returns a Promise
 - `ui.js` — DOM manipulation helpers; updates password output, strength bar, button states
 
-**State Model (see Section 9 for full spec):**
+**State Model (see Section 10 for full spec):**
 - App state is held in a single plain JS object in memory
 - No `localStorage`, no `sessionStorage`, no cookies
 - State resets entirely on page reload
@@ -500,7 +592,7 @@ User interaction → Event listener → State update → generatePassword() → 
 
 ---
 
-## 9. State Model
+## 10. State Model
 
 The complete application state is a single flat object. No state is persisted between sessions.
 
@@ -517,6 +609,7 @@ The complete application state is a single flat object. No state is persisted be
 | `isCopied` | boolean | `false` | Whether copy confirmation state is active |
 | `copyTimerId` | integer \| null | `null` | Timer ID for the copy confirmation reset timeout |
 | `cryptoAvailable` | boolean | `true` | Whether `crypto.getRandomValues` is available |
+| `excludeAmbiguous` | boolean | `false` | Whether ambiguous characters (0, O, l, I, 1) are excluded from the pool |
 
 **State Transitions:**
 
@@ -526,13 +619,14 @@ The complete application state is a single flat object. No state is persisted be
 | Slider moved | `length` updated; `password` updated by new generation |
 | Numeric input confirmed | `length` updated (clamped); `password` updated by new generation |
 | Toggle changed | `useUppercase` / `useLowercase` / `useNumbers` / `useSymbols` updated; `password` updated |
+| Exclude ambiguous toggled | `excludeAmbiguous` updated; `password` updated by new generation with filtered pool |
 | Regenerate clicked | `password` updated; `isCopied` reset to `false` |
 | Copy clicked (success) | `isCopied` set to `true`; `copyTimerId` set; after 2s `isCopied` reset to `false` |
 | Copy clicked (failure) | No state change; inline error message shown via DOM only |
 
 ---
 
-## 10. Error & Edge Case Handling
+## 11. Error & Edge Case Handling
 
 ### Global Error States
 
@@ -553,7 +647,7 @@ The complete application state is a single flat object. No state is persisted be
 
 ---
 
-## 11. Browser Compatibility
+## 12. Browser Compatibility
 
 **Supported Browsers:** Latest 2 major versions of Chrome, Firefox, Safari, and Edge (as of release date).
 
@@ -571,7 +665,7 @@ The complete application state is a single flat object. No state is persisted be
 
 ---
 
-## 12. Non-Functional Requirements (Client-Side Implications)
+## 13. Non-Functional Requirements (Client-Side Implications)
 
 | NFR | Requirement | Client-Side Implementation Note |
 |---|---|---|

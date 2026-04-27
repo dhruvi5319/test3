@@ -36,18 +36,20 @@ Plans:
 ### Phase 2: Generation Engine
 **Goal**: Users can generate and regenerate cryptographically random passwords with full character-type and length control
 **Depends on**: Phase 1
-**Requirements**: GEN-01, GEN-02, GEN-03, GEN-04, GEN-05
+**Requirements**: GEN-01, GEN-02, GEN-03, GEN-04, GEN-05, GEN-06
 **Success Criteria** (what must be TRUE):
   1. User clicks "Generate" and a random password appears in the output field instantly
   2. User changes the length slider (8–128) and the next generated password matches that length
   3. User toggles character type checkboxes (uppercase, lowercase, numbers, symbols) and generated password only contains selected types
   4. User cannot deselect the last active character type (the last checkbox stays checked)
   5. User clicks "Regenerate" and gets a new password without touching any settings
+  6. User enables "Exclude ambiguous characters" toggle and the generated password contains none of: 0, O, l, I, 1
 **Plans**: TBD
 
 Plans:
 - [ ] 02-01: Implement `crypto.getRandomValues`-based generation with length and character-type options
 - [ ] 02-02: Wire up controls (length slider, character-type checkboxes, last-active guard) and regenerate button
+- [ ] 02-03: Implement exclude-ambiguous-characters toggle and pool filtering logic
 
 ### Phase 3: Clipboard & Strength
 **Goal**: Users get immediate feedback — one-click copy confirmation and a visual strength indicator — completing the core workflow
@@ -88,6 +90,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Setup | 0/1 | Not started | - |
-| 2. Generation Engine | 0/2 | Not started | - |
+| 2. Generation Engine | 0/3 | Not started | - |
 | 3. Clipboard & Strength | 0/2 | Not started | - |
 | 4. UI Polish & Accessibility | 0/2 | Not started | - |
